@@ -610,7 +610,6 @@ void KeyManager::dump(std::ostream &st)
 bool KeyManager::LoadKeybag(Keybag& bag, uint32_t type, uint64_t block, uint64_t blockcnt, const apfs_uuid_t& uuid)
 {
 	std::vector<uint8_t> data;
-	size_t k;
 	const size_t blocksize = m_container.GetBlocksize();
 
 	if (g_debug & Dbg_Crypto)
@@ -619,16 +618,22 @@ bool KeyManager::LoadKeybag(Keybag& bag, uint32_t type, uint64_t block, uint64_t
 	data.resize(blockcnt * blocksize);
 	const media_keybag_t *mk = reinterpret_cast<const media_keybag_t *>(data.data());
 
-	m_container.ReadBlocks(data.data(), block, blockcnt);
-	if (mk->mk_obj.o_type == type)
-		m_is_unencrypted = true;
-	else
+	if (!m_container.ReadBlocks(data.data(), block, blockcnt))
+	{
+		if (g_debug & Dbg_Info)
+			std::cerr << "Unable to read the keybag extent." << std::endl;
+		return false;
+	}
+
+	const bool plaintext = mk->mk_obj.o_type == type;
+	if (!plaintext)
 		DecryptBlocks(data.data(), block, blockcnt, uuid);
 
-	for (k = 0; k < blockcnt; k++)
+	if (!VerifyBlock(data.data(), data.size()))
 	{
-		if (!VerifyBlock(data.data(), blockcnt * blocksize))
-			return false;
+		if (g_debug & Dbg_Info)
+			std::cerr << "Keybag checksum verification failed." << std::endl;
+		return false;
 	}
 
 	if (g_debug & Dbg_Crypto)
@@ -645,8 +650,15 @@ bool KeyManager::LoadKeybag(Keybag& bag, uint32_t type, uint64_t block, uint64_t
 		return false;
 	}
 
-	bag.Init(mk, data.size()); // TODO: This only works with one block ...
+	if (!bag.Init(mk, data.size()))
+	{
+		if (g_debug & Dbg_Info)
+			std::cerr << "Unsupported keybag format." << std::endl;
+		return false;
+	}
 
+	if (plaintext)
+		m_is_unencrypted = true;
 	return true;
 }
 
