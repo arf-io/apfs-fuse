@@ -186,8 +186,8 @@ bool ApfsContainer::Init(xid_t req_xid)
 	{
 		if (!m_keymgr.Init(m_nx.nx_keylocker.pr_start_addr, m_nx.nx_keylocker.pr_block_count, m_nx.nx_uuid))
 		{
-			std::cerr << "Initialization of KeyManager failed." << std::endl;
-			return false;
+			// Unencrypted volumes in this container have independent filesystem trees.
+			std::cerr << "Container keybag unavailable for encrypted volumes." << std::endl;
 		}
 	}
 
@@ -308,6 +308,15 @@ bool ApfsContainer::ReadAndVerifyHeaderBlock(uint8_t * data, paddr_t paddr) cons
 	}
 
 	return true;
+}
+
+bool ApfsContainer::CheckVolumeKeybag(uint64_t fs_flags) const
+{
+	if ((fs_flags & 3) == APFS_FS_UNENCRYPTED || m_keymgr.IsValid())
+		return true;
+
+	std::cerr << "Selected volume requires a readable container keybag." << std::endl;
+	return false;
 }
 
 bool ApfsContainer::GetVolumeKey(uint8_t *key, const apfs_uuid_t & vol_uuid, const char *password)

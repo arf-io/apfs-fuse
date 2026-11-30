@@ -63,6 +63,9 @@ bool ApfsVolume::Init(paddr_t apsb_paddr)
 	if (m_sb.apfs_magic != APFS_MAGIC)
 		return false;
 
+	if (!m_container.CheckVolumeKeybag(m_sb.apfs_fs_flags))
+		return false;
+
 	if (!m_omap.Init(m_sb.apfs_omap_oid, m_sb.apfs_o.o_xid)) {
 		std::cerr << "WARNING: Volume omap tree init failed." << std::endl;
 		return false;
@@ -168,6 +171,9 @@ bool ApfsVolume::MountSnapshot(paddr_t apsb_paddr, xid_t snap_xid)
 	memcpy(&m_sb, blk.data(), sizeof(m_sb));
 
 	if (m_sb.apfs_magic != APFS_MAGIC)
+		return false;
+
+	if (!m_container.CheckVolumeKeybag(m_sb.apfs_fs_flags))
 		return false;
 
 	if ((m_sb.apfs_fs_flags & 3) != APFS_FS_UNENCRYPTED)
