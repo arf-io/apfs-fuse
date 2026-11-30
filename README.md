@@ -1,6 +1,8 @@
 
 # APFS FUSE Driver for Linux
 
+Local workspace evidence for MacBookPro16,1 is in the [Touch ID provisioning record](../TOUCH-ID-PROVISIONING.md). [Kernel compatibility work](../results/2026-11-30-provisioning/APFS-DRIVER.md)
+
 This project is a read-only FUSE driver for the new Apple File System. It also supports software
 encrypted volumes and fusion drives. Firmlinks are not supported yet.
 
