@@ -56,6 +56,10 @@ public:
 	bool GetPasswordHint(std::string &hint, const apfs_uuid_t &vol_uuid);
 	bool IsUnencrypted() const { return m_keymgr.IsUnencrypted(); }
 
+	// Inject a raw 32-byte volume key (VEK) obtained out-of-band (e.g. released by the T2 SEP),
+	// for containers whose on-disk keybag is withheld/zeroed. Bypasses the keybag for every volume.
+	void SetExternalVek(const uint8_t *vek);
+
 	void dump(BlockDumper& bd);
 
 private:
@@ -83,4 +87,7 @@ private:
 	BTree m_fq_tree_vol;
 
 	KeyManager m_keymgr;
+
+	bool m_have_ext_vek = false;
+	uint8_t m_ext_vek[0x20] = {0};
 };

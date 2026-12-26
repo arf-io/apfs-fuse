@@ -312,15 +312,28 @@ bool ApfsContainer::ReadAndVerifyHeaderBlock(uint8_t * data, paddr_t paddr) cons
 
 bool ApfsContainer::CheckVolumeKeybag(uint64_t fs_flags) const
 {
-	if ((fs_flags & 3) == APFS_FS_UNENCRYPTED || m_keymgr.IsValid())
+	if ((fs_flags & 3) == APFS_FS_UNENCRYPTED || m_keymgr.IsValid() || m_have_ext_vek)
 		return true;
 
 	std::cerr << "Selected volume requires a readable container keybag." << std::endl;
 	return false;
 }
 
+void ApfsContainer::SetExternalVek(const uint8_t *vek)
+{
+	memcpy(m_ext_vek, vek, sizeof(m_ext_vek));
+	m_have_ext_vek = true;
+}
+
 bool ApfsContainer::GetVolumeKey(uint8_t *key, const apfs_uuid_t & vol_uuid, const char *password)
 {
+	// An out-of-band VEK (SEP-released) overrides the on-disk keybag for every volume in the container.
+	if (m_have_ext_vek)
+	{
+		memcpy(key, m_ext_vek, sizeof(m_ext_vek));
+		return true;
+	}
+
 	if (!m_keymgr.IsValid())
 		return false;
 

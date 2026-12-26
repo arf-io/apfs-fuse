@@ -67,6 +67,7 @@ static Device *g_disk_tier2 = nullptr;
 static ApfsContainer *g_container = nullptr;
 static ApfsVolume *g_volume = nullptr;
 static unsigned int g_vol_id = 0;
+static const char *g_vek_hex = nullptr;
 static uid_t g_uid = 0;
 static gid_t g_gid = 0;
 static xid_t g_xid = 0;
@@ -757,7 +758,7 @@ int main(int argc, char *argv[])
 	g_set_uid = false;
 	g_set_gid = false;
 
-	while ((opt = getopt(argc, argv, "d:f:o:p:v:r:s:l")) != -1)
+	while ((opt = getopt(argc, argv, "d:f:o:p:v:r:s:lk:")) != -1)
 	{
 		switch (opt)
 		{
@@ -775,6 +776,9 @@ int main(int argc, char *argv[])
 				break;
 			case 'v':
 				g_vol_id = strtoul(optarg, nullptr, 10);
+				break;
+			case 'k':
+				g_vek_hex = optarg;
 				break;
 			case 'r':
 				g_password = optarg;
@@ -897,6 +901,20 @@ int main(int argc, char *argv[])
 		delete g_disk_main;
 		return EINVAL;
 	}
+	if (g_vek_hex)
+	{
+		uint8_t vek[0x20];
+		size_t n = std::strlen(g_vek_hex);
+		if (n != 0x40)
+		{
+			std::cerr << "-k needs 64 hex digits (a 32-byte VEK)." << std::endl;
+			return EINVAL;
+		}
+		for (size_t i = 0; i < 0x20; i++)
+			vek[i] = static_cast<uint8_t>(std::stoul(std::string(g_vek_hex + 2 * i, 2), nullptr, 16));
+		g_container->SetExternalVek(vek);
+	}
+
 	g_volume = g_container->GetVolume(g_vol_id, g_password, g_snap_xid);
 	if (!g_volume)
 	{
