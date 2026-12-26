@@ -116,6 +116,14 @@ int main(int argc, char *argv[])
 				printf("FileVault:          ");
 				print_filevault(apsb.apfs_fs_flags & APFS_FS_CRYPTOFLAGS);
 				printf("\n");
+				// T2 container-keybag lock state, reported SEPARATELY from FileVault. FileVault above
+				// is only the per-volume apfs_fs_flags crypto bit; "Unlocked" is whether the container
+				// keybag (nx_keylocker) was readable (SEP-served / out-of-band VEK) vs withheld (T2-locked).
+				printf("Unlocked:           ");
+				if (!container->HasContainerKeybag())
+					printf("n/a (no container keybag)\n");
+				else
+					printf("%s\n", container->IsUnlocked() ? "Yes" : "No (T2-locked / keybag withheld)");
 				if (apsb.apfs_snap_meta_tree_oid) {
 					printf("Snapshots:\n");
 					BTree snap_tree(*container);

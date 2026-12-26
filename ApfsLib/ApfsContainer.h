@@ -56,6 +56,14 @@ public:
 	bool GetPasswordHint(std::string &hint, const apfs_uuid_t &vol_uuid);
 	bool IsUnencrypted() const { return m_keymgr.IsUnencrypted(); }
 
+	// T2 / container-keybag LOCK state, distinct from the per-volume FileVault (apfs_fs_flags) bit.
+	// On a T2 the container carries a keylocker whether or not any volume is FileVault-encrypted;
+	// "unlocked" means that container keybag was readable (the SEP served it, or an out-of-band VEK
+	// was supplied), "locked" means the SEP withheld it (it reads as zeros and LoadKeybag failed).
+	// This is NOT the same as FileVault: a volume can be FileVault:No yet sit in a locked container.
+	bool HasContainerKeybag() const { return m_nx.nx_keylocker.pr_start_addr != 0; }
+	bool IsUnlocked() const { return m_keymgr.IsValid() || m_have_ext_vek; }
+
 	// Inject a raw 32-byte volume key (VEK) obtained out-of-band (e.g. released by the T2 SEP),
 	// for containers whose on-disk keybag is withheld/zeroed. Bypasses the keybag for every volume.
 	void SetExternalVek(const uint8_t *vek);
