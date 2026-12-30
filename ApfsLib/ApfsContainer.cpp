@@ -310,6 +310,22 @@ bool ApfsContainer::ReadAndVerifyHeaderBlock(uint8_t * data, paddr_t paddr) cons
 	return true;
 }
 
+bool ApfsContainer::IsVolumeReadable(const apfs_superblock_t &apsb)
+{
+	ApfsNodeMapperBTree omap(*this);
+	omap_res_t omr;
+	std::vector<uint8_t> blk(GetBlocksize());
+
+	if (!omap.Init(apsb.apfs_omap_oid, apsb.apfs_o.o_xid))
+		return false;
+	if (!omap.Lookup(omr, apsb.apfs_root_tree_oid, apsb.apfs_o.o_xid))
+		return false;
+	if (!ReadBlocks(blk.data(), omr.paddr, 1))
+		return false;
+
+	return VerifyBlock(blk.data(), blk.size());
+}
+
 bool ApfsContainer::CheckVolumeKeybag(uint64_t fs_flags) const
 {
 	if ((fs_flags & 3) == APFS_FS_UNENCRYPTED || m_keymgr.IsValid() || m_have_ext_vek)
